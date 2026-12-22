@@ -16,7 +16,7 @@ const tlvUtil = {
     
     if (data.value && Array.isArray(data.value)) {
       data.value.forEach(function (child) {
-        str += '\t' + toString(child)
+        str += '\t' + tlvUtil.toString(child)
       })
     }
 
@@ -53,7 +53,7 @@ const tlvUtil = {
       return data.value
     } else if (data.value && Array.isArray(data.value)) {
       for (let i = 0; i < data.value.length; i++) {
-        let result = this.find(data.value[i], tag)
+        let result = this.findTag(data.value[i], tag)
   
         if (result) {
           return result
@@ -78,7 +78,7 @@ export function showTlv(tlvData, tab) {
       if(isNaN(tlvData.V[j])){
         showTlv(tlvData.V[j], tab+2)
       } else {
-        console.log(tabStr + '  | [' + String('00' + i).slice(-2) + '] 0x' + tlvUtil.toHexString(tlvData.V[j]))
+        console.log(tabStr + '  | [' + String('00' + j).slice(-2) + '] 0x' + tlvUtil.toHexString(tlvData.V[j]))
       }
     }
   } else {
@@ -102,7 +102,7 @@ export function parseTlv(stkCmd) {
     return ret
   } else {
     ret = []
-    for(var i = 0, length = 0; i < nextV.length; i = i + length + 2){
+    for(var i = 0, length; i < nextV.length; i = i + length + 2){
       length = stkCmd[i+1]
       const ccc = stkCmd.slice(i, i+length+2)
 

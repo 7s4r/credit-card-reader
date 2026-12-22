@@ -1,12 +1,9 @@
-import { EventEmitter } from 'events'
-import fetch from 'node-fetch'
-import dotenv from 'dotenv'
+import { EventEmitter } from 'node:events'
 import ApduResponse from './ApduResponse.js'
 import ApduCommand from './ApduCommand.js'
 import hexUtil from './utils/hexUtil.js'
 import { instructions } from './codes.js'
 
-dotenv.config()
 class Card extends EventEmitter
 {
     constructor(device, atr, protocol) {
@@ -40,16 +37,20 @@ class Card extends EventEmitter
       const protocol = this.protocol
 
       this.emit('command-emitted', {card: this, command: apduCommand})
-      console.info('Command emitted', buffer)
 
       if (callback) {
         this.device.transmit(buffer, 0x102, protocol, (err, response) => {
+          if (err) {
+            callback(err)
+
+            return
+          }
+
           this.emit('response-received', {
             card: this,
             command: apduCommand,
             response: new ApduResponse(response),
           })
-          console.info('Response received: ', new ApduResponse(response))
           callback(err, response)
         })
       } else {
@@ -91,15 +92,15 @@ class Card extends EventEmitter
         }
 
         return response
-      }).catch((error) => console.error('[COMMAND ERROR]: ', error))
+      })
     }
 
-    selectFile(bytes, p1, p2) {
+    selectFile(bytes, p1 = 0x04, p2 = 0x00) {
       const apduCommand = new ApduCommand({
         cla: 0x00,
         ins: instructions.SELECT_FILE,
-        p1: p1 || 0x04,
-        p2: p2 || 0x00,
+        p1,
+        p2,
         data: hexUtil.toByteArray(bytes),
       })
 
@@ -108,20 +109,22 @@ class Card extends EventEmitter
           const application = bytes
           
           this.emit('application-selected', { application })
-          console.info('Application selected:', application)
         }
 
         return response
       })
     }
 
-    getProcessingOptions(value, length) {
+    // pdolData: hex string of the values requested by the card in its PDOL
+    getProcessingOptions(pdolData = '') {
+      const length = (pdolData.length / 2).toString(16).padStart(2, '0')
+
       return this.parseCardResponse(new ApduCommand({
         cla: 0x80,
         ins: instructions.GET_PROCESSING_OPTIONS,
         p1: 0x00,
         p2: 0x00,
-        data: hexUtil.toByteArray(`83${length}${value}`),
+        data: hexUtil.toByteArray(`83${length}${pdolData}`),
       }))
     }
 
@@ -153,10 +156,15 @@ class Card extends EventEmitter
       }))
     }
 
-    getIssuer(number) {
-      return fetch(`${process.env.BIN_LIST_API_URL}/${number}`)
-      .then(res => res.json())
-      .then(json => json)
+    // Only the BIN (first 8 digits) is sent, never the full card number
+    async getIssuer(number, url = process.env.BIN_LIST_API_URL) {
+      if (!url) {
+        return null
+      }
+
+      const res = await fetch(`${url}/${number.substring(0, 8)}`)
+
+      return res.ok ? res.json() : null
     }
 }
 

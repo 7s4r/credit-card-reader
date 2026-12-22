@@ -4,7 +4,7 @@ Easy reading on credit cards over PC/SC or NFC with Node.js
 
 ## Requirements
 
-[Node.js >= v12](https://nodejs.org/)
+[Node.js](https://nodejs.org/) 22 (>= 22.21) or >= 24.10
 
 For Debian/Ubuntu users, you must also install this packages:
 
@@ -20,9 +20,34 @@ On MacOS, PC/SC is already installed.
 
 [ACS NFC smard card reader](https://amzn.to/3v7zycu)
 
-## Getting Started
+## Use as a library
 
-To get started, first install all the necessary dependencies.
+```
+npm install credit-card-reader
+```
+
+```js
+import { Device, readCardData } from 'credit-card-reader'
+
+const device = new Device()
+
+device.on('error', console.error)
+
+device.on('card-connected', async ({ card }) => {
+  try {
+    // { application, number, expiry, isValid }, or null if the card is not supported
+    console.log(await readCardData(card))
+  } catch (error) {
+    console.error(error)
+  }
+})
+```
+
+`Card`, `ApduCommand`, `ApduResponse`, `hexUtil` and the EMV code tables are exported too.
+
+## Run the scripts
+
+Clone the repository, then install the dependencies.
 
 ```
 npm install
@@ -34,6 +59,14 @@ npm install
 node src/chip.js
 ```
 
+To also display the issuer (scheme, type, brand, country, bank), set the URL of a
+[binlist](https://binlist.net/) compatible API in a `.env` file. Only the first 8 digits
+of the card number are sent.
+
+```
+BIN_LIST_API_URL=https://lookup.binlist.net
+```
+
 ## Get data from card by NFC
 
 ```
@@ -41,6 +74,8 @@ node src/nfc.js
 ```
 
 ## HackRF (WIP)
+
+`hackrf.js` is an optional dependency.
 
 ```
 node src/hackrf.js

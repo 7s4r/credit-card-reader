@@ -10,7 +10,7 @@ class ApduResponse {
     const statusCode = this.getStatusCode()
 
     for (let prop in statusCodes) {
-      if (statusCodes.hasOwnProperty(prop)) {
+      if (Object.hasOwn(statusCodes, prop)) {
         let result = statusCodes[prop]
 
         if (statusCode.match(prop)) {
@@ -34,10 +34,6 @@ class ApduResponse {
     return this.getStatusCode() === '9000'
   }
 
-  buffer() {
-    return this.buffer
-  }
-
   hasMoreBytesAvailable() {
     return this.data.substr(-4, 2) === '61'
   }
@@ -59,7 +55,7 @@ class ApduResponse {
   }
 
   toString() {
-    return this.data.toString('hex')
+    return this.data
   }
 }
 

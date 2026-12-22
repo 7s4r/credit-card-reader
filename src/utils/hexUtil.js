@@ -1,7 +1,11 @@
 const hexUtil = {
   toByteArray: function(hexStr) {
+    if (typeof hexStr !== 'string') {
+      return Array.from(hexStr)
+    }
+
     const hex = []
-    const arr = hexStr.match(/[0-9a-fA-F]{2}/g)
+    const arr = hexStr.match(/[0-9a-fA-F]{2}/g) || []
 
     arr.forEach((h) => hex.push(parseInt(h, 16)))
 
