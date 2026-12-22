@@ -1,4 +1,4 @@
-import EventEmitter from 'events'
+import EventEmitter from 'node:events'
 import pcsclite from 'pcsclite'
 import Card from './Card.js'
 
@@ -15,9 +15,9 @@ class Device extends EventEmitter
         this.reader = reader
         this.name = reader.name
         this.shareMode = options.shareMode || reader.SCARD_SHARE_SHARED
-        this.disposition = options.disposition || reader.SCARD_LEAVE
-        const autoConnect = options.autoConnect || true
-        const autoDisconnect = options.autoDisconnect || true
+        this.disposition = options.disposition || reader.SCARD_LEAVE_CARD
+        const autoConnect = options.autoConnect ?? true
+        const autoDisconnect = options.autoDisconnect ?? true
         const isCardInserted = options.isCardInserted || this.defaultIsCardInserted
         const isCardRemoved = options.isCardRemoved || this.defaultIsCardRemoved
 
@@ -83,7 +83,11 @@ class Device extends EventEmitter
       return !!(changes & reader.SCARD_STATE_PRESENT) && !!(status.state & reader.SCARD_STATE_PRESENT)
     }
 
-    transmit(data, resLen, protocol) {
+    transmit(data, resLen, protocol, callback) {
+      if (callback) {
+        return this.reader.transmit(data, resLen, protocol, callback)
+      }
+
       return new Promise((ok, nok) => this.reader.transmit(data, resLen, protocol, (e, r) => e ? nok(e) : ok(r)))
     }
 
@@ -137,9 +141,9 @@ class Device extends EventEmitter
       return `Device(name:'${this.getName()}')`
     }
 
-    async execute(command, data = null) {
+    async execute(command, ...args) {
       if (this.card && command) {
-        return this.card[command](data)
+        return this.card[command](...args)
       }
 
       return false

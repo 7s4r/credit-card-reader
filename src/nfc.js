@@ -1,60 +1,61 @@
 import nfcPcsc from 'nfc-pcsc'
-import tlv from 'node-tlv'
-import luhn from 'fast-luhn'
 import creditCardType from 'credit-card-type'
+import Card from './Card.js'
+import { readCardData } from './emv.js'
+import { formatExpiry } from './utils/dateUtil.js'
 
 const nfc = new nfcPcsc.NFC()
+let closing = false
 
-nfc.on('reader', reader => {
-	console.info(`${reader.reader.name}  device attached`)
+nfc.on('reader', (reader) => {
+  console.info(`${reader.name}  device attached`)
 
   reader.autoProcessing = false
 
-	reader.on('card', async card => {
-    console.info(`${reader.reader.name}  card detected`, card)
+  reader.on('card', async ({ atr }) => {
+    console.info(`${reader.name}  card detected`)
 
-    reader.transmit(Buffer.from([0x00, 0xB2, 0x01, 0x1C, 0x00]), 260).then((response) => {
-      console.info('response:', response.toString('hex'))
-      const tags = tlv.parse(response.toString('hex'))
-      const cardNumber = tags.find('5A')
-      const cardExpiryDate = tags.find('5F24')
+    try {
+      // Card talks to the underlying pcsclite reader
+      const data = await readCardData(new Card(reader.reader, atr, reader.connection.protocol))
 
-      if (cardNumber) {
-        const cardNumberValue = cardNumber.value
-        const cardType = creditCardType(cardNumberValue)
+      if (data && data.number) {
+        const [cardType] = creditCardType(data.number)
 
-        if (cardType && cardType.length > 0) {
-          console.info('card type:', cardType[0].niceType)
-        }
-  
-        console.info('card number:', cardNumberValue)
-        console.info('card expiry date (YYMMDD):', cardExpiryDate && cardExpiryDate.value)
-        console.info('is valid:', luhn(cardNumberValue))
+        console.info('card type:', cardType ? cardType.niceType : data.application)
+        console.info('card number:', data.number)
+        console.info('card expiry date (MM/YY):', data.expiry ? formatExpiry(data.expiry) : 'unknown')
+        console.info('is valid:', data.isValid)
       } else {
         console.error('Card number not found!')
       }
-
+    } catch (error) {
+      console.error('ERROR:', error.message)
+    } finally {
+      closing = true
       reader.close()
       nfc.close()
-    }).catch((error) => {
-      console.error('ERROR:', error)
-    })
-	})
+    }
+  })
 
-	reader.on('card.off', card => {
-		console.info(`${reader.reader.name}  card removed`, card)
-	})
+  reader.on('card.off', () => {
+    console.info(`${reader.name}  card removed`)
+  })
 
-	reader.on('error', err => {
-		console.error(`${reader.reader.name}  an error occurred`, err)
-	})
+  reader.on('error', (err) => {
+    // Closing cancels the pending status request, which is reported as an error
+    if (!closing) {
+      console.error(`${reader.name}  an error occurred`, err)
+    }
+  })
 
-	reader.on('end', () => {
-		console.info(`${reader.reader.name}  device removed`)
-	})
-
+  reader.on('end', () => {
+    console.info(`${reader.name}  device removed`)
+  })
 })
 
-nfc.on('error', err => {
-	console.error('An error occurred:', err)
+nfc.on('error', (err) => {
+  if (!closing) {
+    console.error('An error occurred:', err)
+  }
 })
