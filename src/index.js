@@ -1,3 +1,6 @@
+/** @typedef {import('./emv.js').CardData} CardData */
+/** @typedef {import('./Device.js').DeviceOptions} DeviceOptions */
+
 export { default as Device } from './Device.js'
 export { default as Card } from './Card.js'
 export { default as ApduCommand } from './ApduCommand.js'

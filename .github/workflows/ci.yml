@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  schedule:
+    - cron: '23 5 * * 1' # Weekly, to notice when pcsclite breaks on a new Node.js version
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24, latest]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+          check-latest: true
+      - name: Install PC/SC headers
+        run: sudo apt-get update && sudo apt-get install -y libpcsclite-dev
+      - run: npm ci
+        if: github.event_name != 'schedule'
+      # Users do not get the lockfile: check what they would install today
+      - run: npm install --no-package-lock
+        if: github.event_name == 'schedule'
+      - run: npm run lint
+      - run: npm test
+      - name: Check that the committed types are up to date
+        if: github.event_name != 'schedule'
+        run: npm run types && git diff --exit-code types

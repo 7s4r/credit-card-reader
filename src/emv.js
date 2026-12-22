@@ -1,10 +1,12 @@
 import { randomBytes } from 'node:crypto'
+// @ts-expect-error node-tlv has no types
 import tlv from 'node-tlv'
 import luhn from 'fast-luhn'
 import { aidList } from './codes.js'
 
 // Terminal values sent when the card asks for them in its PDOL.
 // Any other requested element is filled with zeros, as allowed by EMV Book 3 (5.4).
+/** @type {Record<string, (length: number) => string>} */
 const terminalData = {
   '9F66': () => '26000000', // Terminal Transaction Qualifiers, needed by contactless Visa
   '9F1A': () => '0250',     // Terminal country code (France)
@@ -14,8 +16,10 @@ const terminalData = {
 }
 
 // A DOL is a list of tag + length, without values
+/** @param {string} dol */
 export function parseDol(dol) {
   const bytes = Buffer.from(dol, 'hex')
+  /** @type {{ tag: string, length: number }[]} */
   const items = []
   let i = 0
 
@@ -35,6 +39,7 @@ export function parseDol(dol) {
   return items
 }
 
+/** @param {string | null} [pdol] */
 export function buildPdolData(pdol) {
   return parseDol(pdol || '').map(({ tag, length }) => {
     const value = terminalData[tag] ? terminalData[tag](length) : ''
@@ -44,6 +49,7 @@ export function buildPdolData(pdol) {
 }
 
 // Each AFL entry is 4 bytes: SFI, first record, last record, records used for offline authentication
+/** @param {string} afl */
 export function parseAfl(afl) {
   return (afl.match(/.{8}/g) || []).map((entry) => ({
     sfi: parseInt(entry.substring(0, 2), 16) >> 3,
@@ -52,6 +58,11 @@ export function parseAfl(afl) {
   }))
 }
 
+/**
+ * @param {any} tags
+ * @param {string} tag
+ * @returns {string | null}
+ */
 function findValue(tags, tag) {
   const found = tags.find(tag)
 
@@ -59,6 +70,10 @@ function findValue(tags, tag) {
 }
 
 // GPO answers with either template 80 (AIP + AFL concatenated) or template 77 (TLV)
+/**
+ * @param {string} gpoData
+ * @returns {string}
+ */
 function findAfl(gpoData) {
   if (gpoData.startsWith('80')) {
     return tlv.parse(gpoData).value.substring(4)
@@ -68,6 +83,10 @@ function findAfl(gpoData) {
 }
 
 // Look for PAN (5A) and expiry (5F24, YYMMDD), or both in Track 2 (57: PAN 'D' YYMM...)
+/**
+ * @param {string} data
+ * @returns {{ number: string | null, expiry: string | null }}
+ */
 export function extractCardData(data) {
   const tags = tlv.parse(data)
   const track2 = (findValue(tags, '57') || '').toUpperCase().match(/^(\d+)D(\d{4})/)
@@ -81,8 +100,18 @@ export function extractCardData(data) {
 }
 
 /**
+ * @typedef {object} CardData
+ * @property {string} application Name of the selected application, such as Visa
+ * @property {string | null} number Card number
+ * @property {string | null} expiry Expiry date as YYMMDD, or YYMM when read from Track 2
+ * @property {boolean} isValid Whether the card number passes the Luhn check
+ */
+
+/**
  * Select the first known application of the card and read its number and expiry date.
  * Returns null when the card has no known application.
+ * @param {import('./Card.js').default} card
+ * @returns {Promise<CardData | null>}
  */
 export async function readCardData(card) {
   for (const { name, value } of aidList) {
@@ -100,7 +129,7 @@ export async function readCardData(card) {
     }
 
     const gpoData = gpoResponse.getDataOnly()
-    let { number, expiry } = gpoData.startsWith('80') ? {} : extractCardData(gpoData)
+    let { number, expiry } = gpoData.startsWith('80') ? { number: null, expiry: null } : extractCardData(gpoData)
 
     for (const { sfi, recordStart, recordEnd } of parseAfl(findAfl(gpoData))) {
       for (let record = recordStart; record <= recordEnd && !(number && expiry); record++) {
@@ -119,7 +148,7 @@ export async function readCardData(card) {
       application: name,
       number: number || null,
       expiry: expiry || null,
-      isValid: Boolean(number) && luhn(number),
+      isValid: number !== null && luhn(number),
     }
   }
 

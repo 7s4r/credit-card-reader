@@ -46,6 +46,7 @@ const aidList = [
   },
 ]
 
+/** @type {Record<string, string>} Status code patterns and their meaning */
 const statusCodes = {
   '^9000$': 'Normal processing',
   '^61(.{2})$': 'Normal processing, (sw2 indicates the number of response bytes still available)',
@@ -82,6 +83,7 @@ const statusCodes = {
 
 // BER-TLV tags (Basic Encoding Rules, Tag-Length-Value)
 // all tags can be found here: https://www.eftlab.com/knowledge-base/145-emv-nfc-tags/
+/** @type {Record<string, string>} */
 const emvTags = {
   '4F': 'APP_IDENTIFIER',
   '50': 'APP_LABEL',
