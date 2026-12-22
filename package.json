@@ -1,9 +1,9 @@
 {
   "name": "credit-card-reader",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Easy reading on credit cards over PC/SC or NFC with Node.js",
   "author": "Gueorgui AGAPOV",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/7s4r/credit-card-reader.git"
