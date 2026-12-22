@@ -80,3 +80,14 @@ node src/nfc.js
 ```
 node src/hackrf.js
 ```
+
+## Release
+
+Pushing a `v*` tag publishes the package to npm through
+[trusted publishing](https://docs.npmjs.com/trusted-publishers), see `.github/workflows/publish.yml`.
+The tag must match the version in `package.json`.
+
+```
+npm version patch
+git push --follow-tags
+```
