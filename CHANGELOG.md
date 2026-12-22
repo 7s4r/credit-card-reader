@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1
+
+- The package is now released under the MIT license.
+
 ## 0.2.0
 
 - TypeScript types are included, generated from JSDoc comments.

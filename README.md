@@ -96,3 +96,7 @@ after changing the API.
 npm version patch
 git push --follow-tags
 ```
+
+## License
+
+[MIT](LICENSE)
