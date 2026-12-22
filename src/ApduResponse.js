@@ -1,11 +1,13 @@
 import { statusCodes } from './codes.js'
 
 class ApduResponse {
+  /** @param {Buffer | string} buffer Response bytes, or their hex string */
   constructor(buffer) {
       this.buffer = buffer
       this.data = buffer.toString('hex')
   }
 
+  /** Human readable meaning of the status code */
   meaning() {
     const statusCode = this.getStatusCode()
 
@@ -22,6 +24,7 @@ class ApduResponse {
     return 'Unknown'
   }
 
+  /** Hex string of the response, without its status code */
   getDataOnly() {
     return this.data.substr(0, this.data.length-4)
   }

@@ -1,6 +1,6 @@
 {
   "name": "credit-card-reader",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Easy reading on credit cards over PC/SC or NFC with Node.js",
   "author": "Gueorgui AGAPOV",
   "license": "UNLICENSED",
@@ -32,26 +32,30 @@
   "scripts": {
     "lint": "eslint .",
     "test": "node --test",
-    "prepublishOnly": "npm run lint && npm test"
+    "prepublishOnly": "npm run lint && npm run types && npm test",
+    "types": "tsc"
   },
   "dependencies": {
     "chalk": "^6.0.1",
     "credit-card-type": "^10.3.1",
     "fast-luhn": "^2.0.0",
-    "nfc-pcsc": "^0.8.1",
     "node-tlv": "^1.5.14",
     "pcsclite": "^1.0.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@stylistic/eslint-plugin": "^6.1.0",
+    "@types/node": "^22.20.8",
     "eslint": "^10.17.0",
-    "eslint-plugin-n": "^18.6.0"
+    "eslint-plugin-n": "^18.6.0",
+    "typescript": "^7.1.2"
   },
   "files": [
-    "src"
+    "src",
+    "types"
   ],
   "optionalDependencies": {
     "hackrf.js": "^1.0.0-rc1"
-  }
+  },
+  "types": "types/index.d.ts"
 }

@@ -45,6 +45,8 @@ device.on('card-connected', async ({ card }) => {
 
 `Card`, `ApduCommand`, `ApduResponse`, `hexUtil` and the EMV code tables are exported too.
 
+TypeScript types are included. They need `@types/node`.
+
 ## Run the scripts
 
 Clone the repository, then install the dependencies.
@@ -86,6 +88,9 @@ node src/hackrf.js
 Pushing a `v*` tag publishes the package to npm through
 [trusted publishing](https://docs.npmjs.com/trusted-publishers), see `.github/workflows/publish.yml`.
 The tag must match the version in `package.json`.
+
+The types in `types/` are generated from the JSDoc comments: run `npm run types` and commit the result
+after changing the API.
 
 ```
 npm version patch

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.0
+
+- TypeScript types are included, generated from JSDoc comments.
+- `nfc-pcsc` is removed: `src/nfc.js` now uses `pcsclite` like the rest of the package, so only one
+  native module has to be compiled for PC/SC.
+- With several readers, or a combined chip and NFC reader, `Device` uses the one that has the card, and
+  everything is closed at the end.
+- `device.close()` no longer emits an error.
+- `device.disconnect()` leaves the card as is by default, instead of passing an undefined disposition.
+- The package is tested every week on the latest Node.js versions.
+
 ## 0.1.0
 
 ### Breaking changes

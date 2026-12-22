@@ -29,6 +29,8 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm test
+      - name: Check that the committed types are up to date
+        run: npm run types && git diff --exit-code types
 
   # Only this job can authenticate to npm, so it installs no dependency and runs no script
   publish:

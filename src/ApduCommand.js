@@ -9,7 +9,15 @@ CASE    COMMAND     RESPONSE
 */
 
 class ApduCommand {
+  /**
+   * @param {{ bytes: number[] } | {
+   *   bytes?: undefined, cla: number, ins: number, p1: number, p2: number, data?: number[], le?: number,
+   * }} obj
+   */
   constructor(obj) {
+    /** @type {number[]} */
+    this.bytes = []
+
     if (obj.bytes) {
       this.bytes = obj.bytes  
     } else {
@@ -37,6 +45,7 @@ class ApduCommand {
     return Buffer.from(this.bytes)
   }
 
+  /** @param {number} le */
   setLe(le) {
     this.bytes.pop()
     this.bytes.push(le)
